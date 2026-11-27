@@ -41,7 +41,7 @@ def triton_acos(in_ptr0, out_ptr0, XBLOCK: tl.constexpr, XBLOCK_SUB: tl.constexp
         tl.store(out_ptr0 + (x0), tmp1, None)
 
 
-@pytest.mark.parametrize("block_size", [32, 128])
+@pytest.mark.parametrize("block_size", [32, 128, 4096])
 def test_acos_a2a3_fp16(block_size):
     arch = triton.runtime.driver.active.get_current_target().arch
     if not arch.startswith(("Ascend910B", "Ascend910_93")):

@@ -41,7 +41,7 @@ def asin_kernel(x_ptr, y_ptr, n_elements, BLOCK_SIZE: tl.constexpr):
     tl.store(y_ptr + offsets, y, mask=mask)
 
 
-@pytest.mark.parametrize("block_size", [32, 128])
+@pytest.mark.parametrize("block_size", [32, 128, 4096])
 def test_asin_a2a3_fp16(block_size):
     arch = triton.runtime.driver.active.get_current_target().arch
     if not arch.startswith(("Ascend910B", "Ascend910_93")):
