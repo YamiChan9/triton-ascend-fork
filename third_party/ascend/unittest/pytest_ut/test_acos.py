@@ -53,6 +53,7 @@ def test_acos_a2a3_fp16(block_size):
     output = torch.empty_like(device_inputs)
     compiled = triton_acos[(1,)](device_inputs, output, block_size, block_size)
     assert "__hmf_acos_fp16" in compiled.asm["ttir"]
+    assert "math.absf" not in compiled.asm["ttir"]
     actual = output.cpu()
     torch.testing.assert_close(actual, inputs.float().acos().half(), rtol=1e-3, atol=1e-4, equal_nan=True)
     assert actual[0] == 0 and not torch.signbit(actual[0])
