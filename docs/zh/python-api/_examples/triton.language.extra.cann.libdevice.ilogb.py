@@ -10,6 +10,23 @@ _SIMT_SKIP_MSG = ("SIMT libdevice ops are not supported on A3; "
                   "only runs on Ascend 950PR&950DT products; skipping.")
 
 
+def torch_ilogb_reference(x: torch.Tensor) -> torch.Tensor:
+    abs_x = torch.abs(x)
+    is_zero = abs_x == 0.0
+    is_inf = torch.isinf(x)
+    is_nan = torch.isnan(x)
+
+    bits = x.view(torch.int32)
+    exponent_bits = (bits >> 23) & 0xFF
+    exp = exponent_bits - 127
+
+    is_denorm = (exponent_bits == 0) & (~is_zero)
+    exp[is_denorm] = -126
+    exp[is_zero | is_nan] = torch.iinfo(torch.int32).min
+    exp[is_inf] = 2**31 - 1
+    return exp.to(torch.float32)
+
+
 @triton.jit
 def triton_kernel(input, out, n_elements, XBLOCK: tl.constexpr, XBLOCK_SUB: tl.constexpr):
     offset = tl.program_id(0) * XBLOCK
@@ -29,7 +46,7 @@ def test_ilogb():
     shape, ncore, xblock, xblock_sub = param_list
     x0 = torch.randn(size=shape, dtype=torch.float32).npu() * 0.5
 
-    ref = torch.floor(torch.log2(torch.abs(x0))).to(torch.int32)
+    ref = torch_ilogb_reference(x0)
     out = torch.empty_like(ref)
     triton_kernel[ncore, 1, 1](x0, out, x0.numel(), xblock, xblock_sub, compile_mode='simt_only')
 
@@ -43,7 +60,7 @@ def test_ilogb_simd():
     shape, ncore, xblock, xblock_sub = param_list
     x0 = torch.randn(size=shape, dtype=torch.float32).npu() * 0.5
 
-    ref = torch.floor(torch.log2(torch.abs(x0))).to(torch.int32)
+    ref = torch_ilogb_reference(x0)
     out = torch.empty_like(ref)
     triton_kernel[ncore, 1, 1](x0, out, x0.numel(), xblock, xblock_sub, compile_mode='simd')
 
