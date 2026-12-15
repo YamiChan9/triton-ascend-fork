@@ -18,6 +18,8 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 # THE SOFTWARE.
 
+from functools import wraps as _wraps
+from inspect import signature as _signature
 from math import pi as math_pi
 from triton.language import core, math, semantic, standard
 from triton._C.libtriton import ir
@@ -80,6 +82,44 @@ def _extern_elementwise(lib_name, lib_path, args, arg_type_symbol_dict, is_pure,
     result.handle.set_attr("extra_buffers_types", builder.get_type_array_attr([dtype.to_ir(builder)]))
     result.handle.set_attr("extra_buffers_sizes", builder.get_i64_array_attr([rows * extent]))
     return result
+
+
+def _a3_low_precision(name, rows, *, legacy_half=False, integer_arg=None, result_dtype=None, bf16_rows=None):
+    """Route homogeneous A2/A3 SIMD operands before the generic dtype checks.
+
+    Each workspace row has 64 FP32 lanes. Reserve one per floating operand,
+    one for a floating result, and the remaining rows for the FP32 core.
+    """
+    def decorate(fn):
+        signature = _signature(fn)
+        inputs = tuple(key for key in signature.parameters if key.startswith("arg"))
+
+        @_wraps(fn)
+        def dispatch(*args, _semantic=None, **kwargs):
+            if not _is_a3_target(_semantic) or _semantic.builder.is_simt_mode():
+                return fn(*args, _semantic=_semantic, **kwargs)
+
+            bound = signature.bind(*args, _semantic=_semantic, **kwargs)
+            operands = [_semantic.to_tensor(bound.arguments[key]) for key in inputs]
+            dtype = operands[1 if integer_arg == 0 else 0].dtype
+            types = tuple(core.int32 if i == integer_arg else dtype for i in range(len(inputs)))
+            if dtype not in (core.float16, core.bfloat16) or tuple(x.dtype for x in operands) != types:
+                return fn(*args, _semantic=_semantic, **kwargs)
+
+            if name == "tanh":
+                high_precision = core._unwrap_if_constexpr(bound.arguments.get("high_precision", False))
+                if not isinstance(high_precision, bool):
+                    raise TypeError("libdevice.tanh high_precision must be a bool argument")
+            # Existing FP16 symbols can have a different workspace or result ABI.
+            suffix = "bf16" if dtype == core.bfloat16 else ("wide_fp16" if legacy_half else "fp16")
+            symbol = f"__hmf_{name}_{suffix}"
+            mapping = {types: (symbol, result_dtype if result_dtype is not None else dtype)}
+            workspace_rows = bf16_rows if dtype == core.bfloat16 and bf16_rows is not None else rows
+            return _libdevice_elementwise("", "", operands, mapping, is_pure=True,
+                                          workspace=(workspace_rows, core.float32, False), _semantic=_semantic)
+
+        return dispatch
+    return decorate
 
 
 class _FlipStaticRange:
@@ -200,6 +240,7 @@ def flip(ptr, dim=-1, _semantic=None, _generator=None):
 
 
 @core.extern
+@_a3_low_precision("reciprocal", 2, legacy_half=True)
 def reciprocal(arg0, _semantic=None):
     """
     Computes the reciprocal of x (i.e., 1 / x).
@@ -223,6 +264,7 @@ def reciprocal(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("log1p", 2, legacy_half=True)
 def log1p(arg0, _semantic=None):
     """
     Computes the value of log(1 + x).
@@ -246,6 +288,7 @@ def log1p(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("relu", 2, legacy_half=True)
 def relu(arg0, _semantic=None):
     """
     Rectified linear unit function, returns x when x > 0, otherwise returns 0.
@@ -269,6 +312,7 @@ def relu(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("isinf", 1, legacy_half=True, result_dtype=core.int1)
 def isinf(arg0, _semantic=None):
     """
     Determines whether the input is infinity.
@@ -293,6 +337,7 @@ def isinf(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("tan", 10, legacy_half=True)
 def tan(arg0, _semantic=None):
     """
     Computes the tangent of input parameter x (in radians).
@@ -316,6 +361,7 @@ def tan(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("atan", 7, legacy_half=True)
 def atan(arg0, _semantic=None):
     """
     Computes the inverse tangent (arctan) of the input parameter.
@@ -339,6 +385,7 @@ def atan(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("tanh", 3, legacy_half=True)
 def tanh(arg0, high_precision=False, _semantic=None):
     """
     Computes the hyperbolic tangent of input parameter x.
@@ -385,6 +432,7 @@ def tanh(arg0, high_precision=False, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("ilogb", 8, legacy_half=True)
 def ilogb(arg0, _semantic=None):
     """
     Extracts the unbiased exponent (base-2 integer logarithm) of a floating-point number.
@@ -408,6 +456,7 @@ def ilogb(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("logb", 5)
 def logb(arg0, _semantic=None):
     """
     Extracts the exponent value of a floating-point number.
@@ -426,6 +475,7 @@ def logb(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("ldexp", 2, legacy_half=True, integer_arg=1)
 def ldexp(arg0, arg1, _semantic=None):
     """
     Computes the value of x × 2^exp.
@@ -451,6 +501,7 @@ def ldexp(arg0, arg1, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("scalbn", 2, integer_arg=1)
 def scalbn(arg0, arg1, _semantic=None):
     """
     Computes the value of x × 2^n.
@@ -471,6 +522,7 @@ def scalbn(arg0, arg1, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("pow", 8, legacy_half=True)
 def pow(arg0, arg1, _semantic=None):
     """
     Power function, computes x raised to the power of y.
@@ -517,6 +569,7 @@ def isfinited(arg0):
 
 
 @core.extern
+@_a3_low_precision("finite", 1, result_dtype=core.int1)
 def finitef(arg0, _semantic=None):
     """
     Determines whether the input is a finite floating-point number.
@@ -543,6 +596,7 @@ def finitef(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("isnan", 1, legacy_half=True, result_dtype=core.int1)
 def isnan(arg0, _semantic=None):
     """
     Determines whether the input is NaN (not a number).
@@ -750,6 +804,7 @@ def ffs(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("saturate", 2)
 def saturatef(arg0, _semantic=None):
     """
     Clamps x to the range [+0.0, 1.0].
@@ -818,6 +873,7 @@ def rhadd(arg0, arg1, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("fdim", 4)
 def fdim(arg0, arg1, _semantic=None):
     """
     Computes the positive difference between x and y. When x > y, returns x - y; otherwise returns 0.
@@ -838,6 +894,7 @@ def fdim(arg0, arg1, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("exp10", 2)
 def exp10(arg0, _semantic=None):
     """
     Base-10 exponential function, computes 10 raised to the power of x.
@@ -1410,6 +1467,7 @@ def fma_ru(arg0, arg1, arg2, _semantic=None):
 
 
 @core.builtin
+@_a3_low_precision("fast_divide", 3, legacy_half=True)
 def fast_dividef(arg0, arg1, _semantic=None):
     """
     Fast approximate division.
@@ -1435,6 +1493,7 @@ def fast_dividef(arg0, arg1, _semantic=None):
 
 
 @core.builtin
+@_a3_low_precision("fast_exp", 2, legacy_half=True)
 def fast_expf(arg0, _semantic=None):
     """
     Fast approximate exponential function.
@@ -1456,6 +1515,7 @@ def fast_expf(arg0, _semantic=None):
 
 
 @core.builtin
+@_a3_low_precision("fast_exp10", 2)
 def fast_exp10f(arg0, _semantic=None):
     """
     Fast approximate base-10 exponential function.
@@ -1474,6 +1534,7 @@ def fast_exp10f(arg0, _semantic=None):
 
 
 @core.builtin
+@_a3_low_precision("fast_sin", 6)
 def fast_sinf(arg0, _semantic=None):
     """
     Fast approximate sine function.
@@ -1492,6 +1553,7 @@ def fast_sinf(arg0, _semantic=None):
 
 
 @core.builtin
+@_a3_low_precision("fast_cos", 6)
 def fast_cosf(arg0, _semantic=None):
     """
     Fast approximate cosine function.
@@ -1510,6 +1572,7 @@ def fast_cosf(arg0, _semantic=None):
 
 
 @core.builtin
+@_a3_low_precision("fast_tan", 10)
 def fast_tanf(arg0, _semantic=None):
     """
     Fast approximate tangent function.
@@ -1528,6 +1591,7 @@ def fast_tanf(arg0, _semantic=None):
 
 
 @core.builtin
+@_a3_low_precision("fast_tanh", 5)
 def fast_tanhf(arg0, _semantic=None):
     """
     Computes the hyperbolic tangent of x using a fast approximation.
@@ -1546,6 +1610,7 @@ def fast_tanhf(arg0, _semantic=None):
 
 
 @core.builtin
+@_a3_low_precision("fast_log2", 2)
 def fast_log2f(arg0, _semantic=None):
     """
     Fast approximate base-2 logarithm function.
@@ -1564,6 +1629,7 @@ def fast_log2f(arg0, _semantic=None):
 
 
 @core.builtin
+@_a3_low_precision("fast_log", 2)
 def fast_logf(arg0, _semantic=None):
     """
     Fast approximate natural logarithm function.
@@ -1582,6 +1648,7 @@ def fast_logf(arg0, _semantic=None):
 
 
 @core.builtin
+@_a3_low_precision("fast_log10", 2)
 def fast_log10f(arg0, _semantic=None):
     """
     Fast approximate base-10 logarithm function.
@@ -1600,6 +1667,7 @@ def fast_log10f(arg0, _semantic=None):
 
 
 @core.builtin
+@_a3_low_precision("fast_pow", 8, bf16_rows=15)
 def fast_powf(arg0, arg1, _semantic=None):
     """
     Fast approximate power function.
@@ -1620,6 +1688,7 @@ def fast_powf(arg0, arg1, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("fmod", 5, legacy_half=True)
 def fmod(arg0, arg1, _semantic=None):
     """
     Floating-point modulo, computes the remainder of x / y, with the same sign as x.
@@ -1642,6 +1711,7 @@ def fmod(arg0, arg1, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("remainder", 11)
 def remainder(arg0, arg1, _semantic=None):
     """
     Computes the remainder of x divided by y, where r = x - ny, and n is the nearest integer to x / y.
@@ -2312,6 +2382,7 @@ def ull2float_ru(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("atan2", 7, legacy_half=True)
 def atan2(arg0, arg1, _semantic=None):
     """
     Two-argument inverse tangent function, computes the arctangent of x / y.
@@ -2409,6 +2480,7 @@ def atan2(arg0, arg1, _semantic=None):
 
 
 @core.builtin
+@_a3_low_precision("trunc", 3, legacy_half=True)
 @math._check_dtype(dtypes=["fp32"])
 def trunc(arg0, _semantic=None):
     """
@@ -2438,6 +2510,7 @@ def trunc(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("round", 3, legacy_half=True)
 def round(arg0, _semantic=None):
     """
     Computes the nearest integer to x using round-to-nearest-even rounding mode.
@@ -2459,6 +2532,7 @@ def round(arg0, _semantic=None):
 
 
 @core.builtin
+@_a3_low_precision("acos", 7, legacy_half=True)
 @math._check_dtype(dtypes=["bf16", "fp16", "fp32"])
 def acos(arg0, _semantic=None):
     """
@@ -2523,6 +2597,7 @@ def acos(arg0, _semantic=None):
 
 
 @core.builtin
+@_a3_low_precision("sinh", 3, legacy_half=True)
 @math._check_dtype(dtypes=["bf16", "fp16", "fp32"])
 def sinh(arg0, _semantic=None):
     """
@@ -2549,6 +2624,7 @@ def sinh(arg0, _semantic=None):
 
 
 @core.builtin
+@_a3_low_precision("cosh", 3, legacy_half=True)
 @math._check_dtype(dtypes=["bf16", "fp16", "fp32"])
 def cosh(arg0, _semantic=None):
     """
@@ -2575,6 +2651,7 @@ def cosh(arg0, _semantic=None):
 
 
 @core.builtin
+@_a3_low_precision("acosh", 3, legacy_half=True)
 @math._check_dtype(dtypes=["bf16", "fp16", "fp32"])
 def acosh(arg0, _semantic=None):
     """
@@ -2600,6 +2677,7 @@ def acosh(arg0, _semantic=None):
 
 
 @core.builtin
+@_a3_low_precision("asinh", 3, legacy_half=True)
 @math._check_dtype(dtypes=["bf16", "fp16", "fp32"])
 def asinh(arg0, _semantic=None):
     """
@@ -2625,6 +2703,7 @@ def asinh(arg0, _semantic=None):
 
 
 @core.builtin
+@_a3_low_precision("atanh", 3, legacy_half=True)
 @math._check_dtype(dtypes=["bf16", "fp16", "fp32"])
 def atanh(arg0, _semantic=None):
     """
@@ -2652,6 +2731,7 @@ def atanh(arg0, _semantic=None):
 
 
 @core.builtin
+@_a3_low_precision("expm1", 2, legacy_half=True)
 @math._check_dtype(dtypes=["bf16", "fp16", "fp32"])
 def expm1(arg0, _semantic=None):
     """
@@ -2727,6 +2807,7 @@ def nextafter(arg0, arg1, _semantic=None):
 
 
 @core.builtin
+@_a3_low_precision("hypot", 5, legacy_half=True)
 @math._check_dtype(dtypes=["bf16", "fp16", "fp32"])
 def hypot(arg0, arg1, _semantic=None):
     """
@@ -2756,6 +2837,7 @@ def hypot(arg0, arg1, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("cbrt", 2)
 def cbrt(arg0, _semantic=None):
     """
     Computes the cube root of the input parameter.
@@ -2774,6 +2856,7 @@ def cbrt(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("rcbrt", 3)
 def rcbrt(arg0, _semantic=None):
     """
     Computes the reciprocal cube root of x.
@@ -2792,6 +2875,7 @@ def rcbrt(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("rhypot", 6)
 def rhypot(arg0, arg1, _semantic=None):
     """
     Computes the reciprocal of the Euclidean distance between x and y.
@@ -2812,6 +2896,7 @@ def rhypot(arg0, arg1, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("norm3d", 5)
 def norm3d(arg0, arg1, arg2, _semantic=None):
     """
     Computes the Euclidean norm of a 3D vector, i.e., sqrt(x² + y² + z²).
@@ -2834,6 +2919,7 @@ def norm3d(arg0, arg1, arg2, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("rnorm3d", 6)
 def rnorm3d(arg0, arg1, arg2, _semantic=None):
     """
     Computes the reciprocal of the Euclidean norm of a 3D vector.
@@ -2856,6 +2942,7 @@ def rnorm3d(arg0, arg1, arg2, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("norm4d", 6)
 def norm4d(arg0, arg1, arg2, arg3, _semantic=None):
     """
     Computes the Euclidean norm of a 4D vector, i.e., sqrt(x² + y² + z² + w²).
@@ -2882,6 +2969,7 @@ def norm4d(arg0, arg1, arg2, arg3, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("rnorm4d", 7)
 def rnorm4d(arg0, arg1, arg2, arg3, _semantic=None):
     """
     Computes the reciprocal of the Euclidean norm of a 4D vector.
@@ -2908,6 +2996,7 @@ def rnorm4d(arg0, arg1, arg2, arg3, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("j0", 6)
 def j0(arg0, _semantic=None):
     """
     Computes the Bessel function of the first kind of order 0 of the input parameter.
@@ -2926,6 +3015,7 @@ def j0(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("j1", 6)
 def j1(arg0, _semantic=None):
     """
     Computes the Bessel function of the first kind of order 1 of the input parameter.
@@ -2944,6 +3034,7 @@ def j1(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("jn", 9, integer_arg=0)
 def jn(arg0, arg1, _semantic=None):
     """
     Computes the Bessel function of the first kind of order n of the input parameter.
@@ -2964,6 +3055,7 @@ def jn(arg0, arg1, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("y0", 14)
 def y0(arg0, _semantic=None):
     """
     Computes the Bessel function of the second kind of order 0 of the input parameter.
@@ -2982,6 +3074,7 @@ def y0(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("y1", 14)
 def y1(arg0, _semantic=None):
     """
     Computes the Bessel function of the second kind of order 1 of the input parameter.
@@ -3000,6 +3093,7 @@ def y1(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("yn", 16, integer_arg=0)
 def yn(arg0, arg1, _semantic=None):
     """
     Computes the Bessel function of the second kind of order n of the input parameter.
@@ -3024,6 +3118,7 @@ def yn(arg0, arg1, _semantic=None):
 # Copyright (c) 1984, 1987, 2000 by Stephen L. Moshier
 # All rights reserved.
 @core.builtin
+@_a3_low_precision("cyl_bessel_i0", 8, legacy_half=True)
 @math._check_dtype(dtypes=["fp16", "fp32"])
 def cyl_bessel_i0(arg0, _semantic=None):
     """
@@ -3133,6 +3228,7 @@ def cyl_bessel_i0(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("cyl_bessel_i1", 10)
 def cyl_bessel_i1(arg0, _semantic=None):
     """
     Computes the modified Bessel function of the first kind, order 1, of the input parameter.
@@ -3151,6 +3247,7 @@ def cyl_bessel_i1(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("signbit", 1, legacy_half=True, result_dtype=core.int32)
 @math._check_dtype(dtypes=["fp16", "fp32"])
 def signbit(arg0, _semantic=None):
     """
@@ -3188,6 +3285,7 @@ def signbit(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("erf", 5)
 @math._check_dtype(dtypes=["fp32", "fp64"])
 def erf(arg0, _semantic=None):
     """
@@ -3209,6 +3307,7 @@ def erf(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("erfc", 6)
 def erfc(arg0, _semantic=None):
     """
     Computes the complementary error function of the input parameter, i.e., 1 - erf(x).
@@ -3227,6 +3326,7 @@ def erfc(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("erfcx", 7)
 def erfcx(arg0, _semantic=None):
     """
     Computes the scaled complementary error function of the input parameter, i.e., exp(x²) × erfc(x).
@@ -3245,6 +3345,7 @@ def erfcx(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("erfcinv", 7)
 def erfcinv(arg0, _semantic=None):
     """
     Inverse complementary error function, finds the value y such that x = erfc(y).
@@ -3269,6 +3370,7 @@ def erfcinv(arg0, _semantic=None):
 # to large absolute changes in erfinv, leading to numerical instability and loss of precision,
 # resulting in deviations from the reference results.
 @core.extern
+@_a3_low_precision("erfinv", 6, legacy_half=True)
 @math._check_dtype(dtypes=["fp32"])
 def erfinv(arg0, _semantic=None):
     """
@@ -3385,6 +3487,7 @@ def erfinv(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("normcdf", 5)
 def normcdf(arg0, _semantic=None):
     """
     Computes the cumulative distribution function of the standard normal distribution.
@@ -3403,6 +3506,7 @@ def normcdf(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("normcdfinv", 12)
 def normcdfinv(arg0, _semantic=None):
     """
     Computes the inverse of the cumulative distribution function of the standard normal distribution.
@@ -3428,6 +3532,7 @@ def normcdfinv(arg0, _semantic=None):
 # of precision. Resulting in deviations from the reference results;
 # Similar issues occur near other negative integers.
 @core.extern
+@_a3_low_precision("tgamma", 11)
 @math._check_dtype(dtypes=["fp32"])
 def gamma(arg0, _semantic=None):
     """
@@ -3491,6 +3596,7 @@ def gamma(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("tgamma", 11)
 def tgamma(arg0, _semantic=None):
     """
     Computes the gamma function of the input parameter.
@@ -3517,6 +3623,7 @@ def tgamma(arg0, _semantic=None):
 # of precision, resulting in deviations from the reference results.
 # Similar issues occur near other negative integers.
 @core.extern
+@_a3_low_precision("lgamma", 8, legacy_half=True)
 @math._check_dtype(dtypes=["fp32"])
 def lgamma(arg0, _semantic=None):
     """
@@ -3546,6 +3653,7 @@ def lgamma(arg0, _semantic=None):
 
 
 @core.builtin
+@_a3_low_precision("nearbyint", 3, legacy_half=True)
 @math._check_dtype(dtypes=[
     "fp32",
 ])
@@ -3612,6 +3720,7 @@ def nearbyint(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("sinpi", 3)
 def sinpi(arg0, _semantic=None):
     """
     Computes the value of sin(π × x).
@@ -3630,6 +3739,7 @@ def sinpi(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("cospi", 3)
 def cospi(arg0, _semantic=None):
     """
     Computes the value of cos(π × x).
@@ -3648,6 +3758,7 @@ def cospi(arg0, _semantic=None):
 
 
 @core.builtin
+@_a3_low_precision("asin", 6, legacy_half=True)
 @math._check_dtype(dtypes=[
     "fp32",
 ])
@@ -3682,6 +3793,7 @@ def asin(arg0, _semantic=None):
 
 
 @core.builtin
+@_a3_low_precision("log10", 2, legacy_half=True)
 @math._check_dtype(dtypes=[
     "fp32",
 ])
@@ -3716,6 +3828,7 @@ def log10(arg0, _semantic=None):
 
 
 @core.builtin
+@_a3_low_precision("copysign", 4, legacy_half=True)
 @math._check_dtype(dtypes=[
     "fp32",
 ])
@@ -3763,6 +3876,7 @@ def copysign(arg0, arg1, _semantic=None):
 
 
 @core.builtin
+@_a3_low_precision("rint", 3, legacy_half=True)
 @math._check_dtype(dtypes=["fp16", "fp32", "bf16"])
 def rint(arg0, _semantic=None):
     """
@@ -3810,6 +3924,7 @@ def rint(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("llrint", 1, result_dtype=core.int64)
 def llrint(arg0, _semantic=None):
     """
     Rounds a floating-point number to the nearest 64-bit integer value.
@@ -3828,6 +3943,7 @@ def llrint(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("llround", 1, result_dtype=core.int64)
 def llround(arg0, _semantic=None):
     """
     Rounds a floating-point number to the nearest 64-bit integer value.
@@ -3846,6 +3962,7 @@ def llround(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("abs", 2, legacy_half=True)
 def abs(arg0, _semantic=None):
     """
     Computes the absolute value of the input parameter.
@@ -3879,6 +3996,7 @@ def abs(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("ceil", 3)
 @math._check_dtype(dtypes=["fp32", "fp64"])
 def ceil(arg0, _semantic=None):
     """
@@ -3899,6 +4017,7 @@ def ceil(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("cos", 6)
 @math._check_dtype(dtypes=["fp32", "fp64"])
 def cos(arg0, _semantic=None):
     """
@@ -3954,6 +4073,7 @@ def fdiv(arg0, arg1, ieee_rounding=False, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("exp", 2)
 @math._check_dtype(dtypes=["fp16", "fp32", "fp64"])
 def exp(arg0, _semantic=None):
     """
@@ -3974,6 +4094,7 @@ def exp(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("exp2", 2)
 @math._check_dtype(dtypes=["fp32", "fp64"])
 def exp2(arg0, _semantic=None):
     """
@@ -4012,6 +4133,7 @@ def float2half_rn(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("floor", 3)
 @math._check_dtype(dtypes=["fp32", "fp64"])
 def floor(arg0, _semantic=None):
     """
@@ -4032,6 +4154,7 @@ def floor(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("fma", 4)
 def fma(arg0, arg1, arg2, _semantic=None):
     """
     Fused multiply-add, computes x × y + z.
@@ -4063,6 +4186,7 @@ def fma(arg0, arg1, arg2, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("fmax", 5)
 def max(arg0, arg1, _semantic=None):
     """
     Computes the element-wise maximum of x and y.
@@ -4085,6 +4209,7 @@ def max(arg0, arg1, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("fmin", 5)
 def min(arg0, arg1, _semantic=None):
     """
     Computes the element-wise minimum of x and y.
@@ -4125,6 +4250,7 @@ def half2float(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("log", 2)
 @math._check_dtype(dtypes=["fp32", "fp64"])
 def log(arg0, _semantic=None):
     """
@@ -4145,6 +4271,7 @@ def log(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("log2", 2)
 @math._check_dtype(dtypes=["fp32", "fp64"])
 def log2(arg0, _semantic=None):
     """
@@ -4165,6 +4292,7 @@ def log2(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("nan", 2)
 def nan(arg0, _semantic=None):
     """
     Generates a NaN value from x.
@@ -4183,6 +4311,7 @@ def nan(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("rsqrt", 3)
 @math._check_dtype(dtypes=["fp32", "fp64"])
 def rsqrt(arg0, _semantic=None):
     """
@@ -4203,6 +4332,7 @@ def rsqrt(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("sin", 6)
 def sin(arg0, _semantic=None):
     """
     Computes the sine of the input parameter x (in radians).
@@ -4221,6 +4351,7 @@ def sin(arg0, _semantic=None):
 
 
 @core.extern
+@_a3_low_precision("sqrt", 2, legacy_half=True)
 @math._check_dtype(dtypes=["fp32", "fp64"])
 def sqrt(arg0, _semantic=None):
     """
