@@ -82,9 +82,9 @@ def _extern_elementwise(lib_name, lib_path, args, arg_type_symbol_dict, is_pure,
     return result
 
 
-def _is_a3_simd_low_precision(_semantic, *args):
-    """Only homogeneous floating operands use the A2/A3 SIMD low-precision entries."""
-    if not _is_a3_target(_semantic) or _semantic.builder.is_simt_mode():
+def _is_simd_low_precision(_semantic, *args):
+    """Only homogeneous floating operands use the A2/A3/A5 SIMD low-precision entries."""
+    if not (_is_a3_target(_semantic) or _is_a5_target(_semantic)) or _semantic.builder.is_simt_mode():
         return False
     dtype = _semantic.to_tensor(args[0]).dtype
     return dtype in (core.float16, core.bfloat16) and all(
@@ -220,12 +220,12 @@ def reciprocal(arg0, _semantic=None):
     """
     Computes the reciprocal of x (i.e., 1 / x).
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: 1 / x.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_reciprocal_wide_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_reciprocal_bf16", core.bfloat16),
@@ -248,12 +248,12 @@ def log1p(arg0, _semantic=None):
     """
     Computes the value of log(1 + x).
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The result of log(1 + x).
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_log1p_wide_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_log1p_bf16", core.bfloat16),
@@ -276,12 +276,12 @@ def relu(arg0, _semantic=None):
     """
     Rectified linear unit function, returns x when x > 0, otherwise returns 0.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The result of the rectified linear unit.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_relu_wide_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_relu_bf16", core.bfloat16),
@@ -304,12 +304,12 @@ def isinf(arg0, _semantic=None):
     """
     Determines whether the input is infinity.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: True if the input is infinity; otherwise, False.
     :rtype: ``bool``
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_isinf_wide_fp16", core.int1),
             (core.bfloat16, ): ("__hmf_isinf_bf16", core.int1),
@@ -333,12 +333,12 @@ def tan(arg0, _semantic=None):
     """
     Computes the tangent of input parameter x (in radians).
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The tangent of input x.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_tan_wide_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_tan_bf16", core.bfloat16),
@@ -361,12 +361,12 @@ def atan(arg0, _semantic=None):
     """
     Computes the inverse tangent (arctan) of the input parameter.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The inverse tangent of the input parameter, in the range [-π/2, π/2] radians.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_atan_wide_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_atan_bf16", core.bfloat16),
@@ -389,7 +389,7 @@ def tanh(arg0, high_precision=False, _semantic=None):
     """
     Computes the hyperbolic tangent of input parameter x.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :param high_precision: Compile-time boolean for float32 inputs on A5. Defaults to ``False``
         (``fast_tanh_fp32``). Set to ``True`` to use ``tanh_fp32``.
@@ -399,7 +399,7 @@ def tanh(arg0, high_precision=False, _semantic=None):
     high_precision = core._unwrap_if_constexpr(high_precision)
     if not isinstance(high_precision, bool):
         raise TypeError("libdevice.tanh high_precision must be a bool argument")
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_tanh_wide_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_tanh_bf16", core.bfloat16),
@@ -439,12 +439,12 @@ def ilogb(arg0, _semantic=None):
     """
     Extracts the unbiased exponent (base-2 integer logarithm) of a floating-point number.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The unbiased exponent of the input parameter.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_ilogb_wide_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_ilogb_bf16", core.bfloat16),
@@ -467,12 +467,12 @@ def logb(arg0, _semantic=None):
     """
     Extracts the exponent value of a floating-point number.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The exponent value of the input parameter.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_logb_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_logb_bf16", core.bfloat16),
@@ -490,14 +490,14 @@ def ldexp(arg0, arg1, _semantic=None):
     """
     Computes the value of x × 2^exp.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :param arg1: ``exp``. Supported dtype(s): ``int32``.
     :type arg1: scalar or tl.tensor
     :return: The result of x × 2^exp.
     :rtype: Same dtype as the floating-point input.
     """
-    if (_is_a3_simd_low_precision(_semantic, arg0)
+    if (_is_simd_low_precision(_semantic, arg0)
             and _semantic.to_tensor(arg1).dtype == core.int32):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.int32): ("__hmf_ldexp_wide_fp16", core.float16),
@@ -521,14 +521,14 @@ def scalbn(arg0, arg1, _semantic=None):
     """
     Computes the value of x × 2^n.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :param arg1: ``n``. Supported dtype(s): ``int32``.
     :type arg1: scalar or tl.tensor
     :return: The result of x × 2^n.
     :rtype: Same dtype as the floating-point input.
     """
-    if (_is_a3_simd_low_precision(_semantic, arg0)
+    if (_is_simd_low_precision(_semantic, arg0)
             and _semantic.to_tensor(arg1).dtype == core.int32):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.int32): ("__hmf_scalbn_fp16", core.float16),
@@ -547,14 +547,14 @@ def pow(arg0, arg1, _semantic=None):
     """
     Power function, computes x raised to the power of y.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
     :return: x raised to the power of y.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1):
+    if _is_simd_low_precision(_semantic, arg0, arg1):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.float16): ("__hmf_pow_wide_fp16", core.float16),
             (core.bfloat16, core.bfloat16): ("__hmf_pow_bf16", core.bfloat16),
@@ -598,12 +598,12 @@ def finitef(arg0, _semantic=None):
     """
     Determines whether the input is a finite floating-point number.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: True if the input is finite; otherwise, False.
     :rtype: ``bool``
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_finite_fp16", core.int1),
             (core.bfloat16, ): ("__hmf_finite_bf16", core.int1),
@@ -629,12 +629,12 @@ def isnan(arg0, _semantic=None):
     """
     Determines whether the input is NaN (not a number).
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: True if the input is NaN; otherwise, False.
     :rtype: ``bool``
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_isnan_wide_fp16", core.int1),
             (core.bfloat16, ): ("__hmf_isnan_bf16", core.int1),
@@ -841,12 +841,12 @@ def saturatef(arg0, _semantic=None):
     """
     Clamps x to the range [+0.0, 1.0].
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The saturated value of x, in the range [+0.0, 1.0].
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_saturate_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_saturate_bf16", core.bfloat16),
@@ -914,14 +914,14 @@ def fdim(arg0, arg1, _semantic=None):
     """
     Computes the positive difference between x and y. When x > y, returns x - y; otherwise returns 0.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
     :return: The positive difference between x and y.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1):
+    if _is_simd_low_precision(_semantic, arg0, arg1):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.float16): ("__hmf_fdim_fp16", core.float16),
             (core.bfloat16, core.bfloat16): ("__hmf_fdim_bf16", core.bfloat16),
@@ -939,12 +939,12 @@ def exp10(arg0, _semantic=None):
     """
     Base-10 exponential function, computes 10 raised to the power of x.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The result of 10 raised to the power of x.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_exp10_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_exp10_bf16", core.bfloat16),
@@ -962,14 +962,14 @@ def add_rn(arg0, arg1, _semantic=None):
     """
     Floating-point addition with round-to-nearest-even rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
     :return: The addition result rounded to the nearest even number.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1):
+    if _is_simd_low_precision(_semantic, arg0, arg1):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.float16): ("__hmf_add_rn_fp16", core.float16),
             (core.bfloat16, core.bfloat16): ("__hmf_add_rn_bf16", core.bfloat16),
@@ -987,14 +987,14 @@ def add_rz(arg0, arg1, _semantic=None):
     """
     Floating-point addition with round-toward-zero rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
     :return: The addition result rounded toward zero.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1):
+    if _is_simd_low_precision(_semantic, arg0, arg1):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.float16): ("__hmf_add_rz_fp16", core.float16),
             (core.bfloat16, core.bfloat16): ("__hmf_add_rz_bf16", core.bfloat16),
@@ -1012,14 +1012,14 @@ def add_rd(arg0, arg1, _semantic=None):
     """
     Floating-point addition with round-down (toward negative infinity) rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
     :return: The addition result rounded down.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1):
+    if _is_simd_low_precision(_semantic, arg0, arg1):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.float16): ("__hmf_add_rd_fp16", core.float16),
             (core.bfloat16, core.bfloat16): ("__hmf_add_rd_bf16", core.bfloat16),
@@ -1037,14 +1037,14 @@ def add_ru(arg0, arg1, _semantic=None):
     """
     Floating-point addition with round-up (toward positive infinity) rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
     :return: The addition result rounded up.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1):
+    if _is_simd_low_precision(_semantic, arg0, arg1):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.float16): ("__hmf_add_ru_fp16", core.float16),
             (core.bfloat16, core.bfloat16): ("__hmf_add_ru_bf16", core.bfloat16),
@@ -1062,14 +1062,14 @@ def sub_rn(arg0, arg1, _semantic=None):
     """
     Floating-point subtraction with round-to-nearest-even rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
     :return: The subtraction result rounded to the nearest even number.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1):
+    if _is_simd_low_precision(_semantic, arg0, arg1):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.float16): ("__hmf_sub_rn_fp16", core.float16),
             (core.bfloat16, core.bfloat16): ("__hmf_sub_rn_bf16", core.bfloat16),
@@ -1087,14 +1087,14 @@ def sub_rz(arg0, arg1, _semantic=None):
     """
     Floating-point subtraction with round-toward-zero rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
     :return: The subtraction result rounded toward zero.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1):
+    if _is_simd_low_precision(_semantic, arg0, arg1):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.float16): ("__hmf_sub_rz_fp16", core.float16),
             (core.bfloat16, core.bfloat16): ("__hmf_sub_rz_bf16", core.bfloat16),
@@ -1112,14 +1112,14 @@ def sub_rd(arg0, arg1, _semantic=None):
     """
     Floating-point subtraction with round-down rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
     :return: The subtraction result rounded down.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1):
+    if _is_simd_low_precision(_semantic, arg0, arg1):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.float16): ("__hmf_sub_rd_fp16", core.float16),
             (core.bfloat16, core.bfloat16): ("__hmf_sub_rd_bf16", core.bfloat16),
@@ -1137,14 +1137,14 @@ def sub_ru(arg0, arg1, _semantic=None):
     """
     Floating-point subtraction with round-up rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
     :return: The subtraction result rounded up.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1):
+    if _is_simd_low_precision(_semantic, arg0, arg1):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.float16): ("__hmf_sub_ru_fp16", core.float16),
             (core.bfloat16, core.bfloat16): ("__hmf_sub_ru_bf16", core.bfloat16),
@@ -1162,14 +1162,14 @@ def mul_rn(arg0, arg1, _semantic=None):
     """
     Floating-point multiplication with round-to-nearest-even rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
     :return: The floating-point multiplication result.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1):
+    if _is_simd_low_precision(_semantic, arg0, arg1):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.float16): ("__hmf_mul_rn_fp16", core.float16),
             (core.bfloat16, core.bfloat16): ("__hmf_mul_rn_bf16", core.bfloat16),
@@ -1187,14 +1187,14 @@ def mul_rz(arg0, arg1, _semantic=None):
     """
     Floating-point multiplication with round-toward-zero rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
     :return: The floating-point multiplication result.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1):
+    if _is_simd_low_precision(_semantic, arg0, arg1):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.float16): ("__hmf_mul_rz_fp16", core.float16),
             (core.bfloat16, core.bfloat16): ("__hmf_mul_rz_bf16", core.bfloat16),
@@ -1212,14 +1212,14 @@ def mul_ru(arg0, arg1, _semantic=None):
     """
     Floating-point multiplication with round-up rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
     :return: The floating-point multiplication result.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1):
+    if _is_simd_low_precision(_semantic, arg0, arg1):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.float16): ("__hmf_mul_ru_fp16", core.float16),
             (core.bfloat16, core.bfloat16): ("__hmf_mul_ru_bf16", core.bfloat16),
@@ -1237,14 +1237,14 @@ def mul_rd(arg0, arg1, _semantic=None):
     """
     Floating-point multiplication with round-down rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
     :return: The floating-point multiplication result.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1):
+    if _is_simd_low_precision(_semantic, arg0, arg1):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.float16): ("__hmf_mul_rd_fp16", core.float16),
             (core.bfloat16, core.bfloat16): ("__hmf_mul_rd_bf16", core.bfloat16),
@@ -1262,14 +1262,14 @@ def div_rd(arg0, arg1, _semantic=None):
     """
     Floating-point division with round-down (toward negative infinity) rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
     :return: The division result.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1):
+    if _is_simd_low_precision(_semantic, arg0, arg1):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.float16): ("__hmf_div_rd_wide_fp16", core.float16),
             (core.bfloat16, core.bfloat16): ("__hmf_div_rd_bf16", core.bfloat16),
@@ -1287,14 +1287,14 @@ def div_ru(arg0, arg1, _semantic=None):
     """
     Floating-point division with round-up (toward positive infinity) rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
     :return: The division result.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1):
+    if _is_simd_low_precision(_semantic, arg0, arg1):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.float16): ("__hmf_div_ru_wide_fp16", core.float16),
             (core.bfloat16, core.bfloat16): ("__hmf_div_ru_bf16", core.bfloat16),
@@ -1312,14 +1312,14 @@ def div_rz(arg0, arg1, _semantic=None):
     """
     Floating-point division with round-toward-zero rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
     :return: The division result.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1):
+    if _is_simd_low_precision(_semantic, arg0, arg1):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.float16): ("__hmf_div_rz_wide_fp16", core.float16),
             (core.bfloat16, core.bfloat16): ("__hmf_div_rz_bf16", core.bfloat16),
@@ -1339,12 +1339,12 @@ def rcp_rn(arg0, _semantic=None):
     """
     Floating-point reciprocal with round-to-nearest-even rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: 1 / x.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_rcp_rn_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_rcp_rn_bf16", core.bfloat16),
@@ -1362,12 +1362,12 @@ def rcp_rz(arg0, _semantic=None):
     """
     Floating-point reciprocal with round-toward-zero rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: 1 / x.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_rcp_rz_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_rcp_rz_bf16", core.bfloat16),
@@ -1385,12 +1385,12 @@ def rcp_rd(arg0, _semantic=None):
     """
     Floating-point reciprocal with round-down rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: 1 / x.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_rcp_rd_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_rcp_rd_bf16", core.bfloat16),
@@ -1408,12 +1408,12 @@ def rcp_ru(arg0, _semantic=None):
     """
     Floating-point reciprocal with round-up rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: 1 / x.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_rcp_ru_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_rcp_ru_bf16", core.bfloat16),
@@ -1431,12 +1431,12 @@ def sqrt_rn(arg0, _semantic=None):
     """
     Computes the square root of x with round-to-nearest-even rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The square root of x.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_sqrt_rn_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_sqrt_rn_bf16", core.bfloat16),
@@ -1456,12 +1456,12 @@ def sqrt_rz(arg0, _semantic=None):
     """
     Computes the square root of x with round-toward-zero rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The square root of x.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_sqrt_rz_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_sqrt_rz_bf16", core.bfloat16),
@@ -1479,12 +1479,12 @@ def sqrt_rd(arg0, _semantic=None):
     """
     Computes the square root of x with round-down rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The square root of x.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_sqrt_rd_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_sqrt_rd_bf16", core.bfloat16),
@@ -1502,12 +1502,12 @@ def sqrt_ru(arg0, _semantic=None):
     """
     Computes the square root of x with round-up rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The square root of x.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_sqrt_ru_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_sqrt_ru_bf16", core.bfloat16),
@@ -1525,12 +1525,12 @@ def rsqrt_rn(arg0, _semantic=None):
     """
     Computes the reciprocal square root of x using round-to-nearest-even rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The reciprocal square root of x.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_rsqrt_rn_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_rsqrt_rn_bf16", core.bfloat16),
@@ -1548,16 +1548,16 @@ def fma_rn(arg0, arg1, arg2, _semantic=None):
     """
     Fused multiply-add operation with round-to-nearest-even rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
-    :param arg2: ``z``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg2: ``z``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg2: scalar or tl.tensor
     :return: The result of fused multiply-add.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1, arg2):
+    if _is_simd_low_precision(_semantic, arg0, arg1, arg2):
         return _libdevice_elementwise("", "", [arg0, arg1, arg2], {
             (core.float16, core.float16, core.float16): ("__hmf_fma_rn_fp16", core.float16),
             (core.bfloat16, core.bfloat16, core.bfloat16): ("__hmf_fma_rn_bf16", core.bfloat16),
@@ -1575,16 +1575,16 @@ def fma_rz(arg0, arg1, arg2, _semantic=None):
     """
     Fused multiply-add operation with round-toward-zero rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
-    :param arg2: ``z``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg2: ``z``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg2: scalar or tl.tensor
     :return: The result of fused multiply-add.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1, arg2):
+    if _is_simd_low_precision(_semantic, arg0, arg1, arg2):
         return _libdevice_elementwise("", "", [arg0, arg1, arg2], {
             (core.float16, core.float16, core.float16): ("__hmf_fma_rz_fp16", core.float16),
             (core.bfloat16, core.bfloat16, core.bfloat16): ("__hmf_fma_rz_bf16", core.bfloat16),
@@ -1602,16 +1602,16 @@ def fma_rd(arg0, arg1, arg2, _semantic=None):
     """
     Fused multiply-add operation with round-down rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
-    :param arg2: ``z``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg2: ``z``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg2: scalar or tl.tensor
     :return: The result of fused multiply-add.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1, arg2):
+    if _is_simd_low_precision(_semantic, arg0, arg1, arg2):
         return _libdevice_elementwise("", "", [arg0, arg1, arg2], {
             (core.float16, core.float16, core.float16): ("__hmf_fma_rd_fp16", core.float16),
             (core.bfloat16, core.bfloat16, core.bfloat16): ("__hmf_fma_rd_bf16", core.bfloat16),
@@ -1629,16 +1629,16 @@ def fma_ru(arg0, arg1, arg2, _semantic=None):
     """
     Fused multiply-add operation with round-up rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
-    :param arg2: ``z``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg2: ``z``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg2: scalar or tl.tensor
     :return: The result of fused multiply-add.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1, arg2):
+    if _is_simd_low_precision(_semantic, arg0, arg1, arg2):
         return _libdevice_elementwise("", "", [arg0, arg1, arg2], {
             (core.float16, core.float16, core.float16): ("__hmf_fma_ru_fp16", core.float16),
             (core.bfloat16, core.bfloat16, core.bfloat16): ("__hmf_fma_ru_bf16", core.bfloat16),
@@ -1656,14 +1656,14 @@ def fast_dividef(arg0, arg1, _semantic=None):
     """
     Fast approximate division.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
     :return: The result of fast approximate division.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1):
+    if _is_simd_low_precision(_semantic, arg0, arg1):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.float16): ("__hmf_fast_divide_wide_fp16", core.float16),
             (core.bfloat16, core.bfloat16): ("__hmf_fast_divide_bf16", core.bfloat16),
@@ -1686,12 +1686,12 @@ def fast_expf(arg0, _semantic=None):
     """
     Fast approximate exponential function.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The result of the fast approximate exponential function.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_fast_exp_wide_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_fast_exp_bf16", core.bfloat16),
@@ -1712,12 +1712,12 @@ def fast_exp10f(arg0, _semantic=None):
     """
     Fast approximate base-10 exponential function.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The result of the fast approximate base-10 exponential function.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_fast_exp10_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_fast_exp10_bf16", core.bfloat16),
@@ -1735,12 +1735,12 @@ def fast_sinf(arg0, _semantic=None):
     """
     Fast approximate sine function.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The result of the fast approximate sine function.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_fast_sin_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_fast_sin_bf16", core.bfloat16),
@@ -1758,12 +1758,12 @@ def fast_cosf(arg0, _semantic=None):
     """
     Fast approximate cosine function.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The result of the fast approximate cosine function.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_fast_cos_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_fast_cos_bf16", core.bfloat16),
@@ -1781,12 +1781,12 @@ def fast_tanf(arg0, _semantic=None):
     """
     Fast approximate tangent function.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The result of the fast approximate tangent function.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_fast_tan_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_fast_tan_bf16", core.bfloat16),
@@ -1804,12 +1804,12 @@ def fast_tanhf(arg0, _semantic=None):
     """
     Computes the hyperbolic tangent of x using a fast approximation.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The fast approximate hyperbolic tangent of x.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_fast_tanh_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_fast_tanh_bf16", core.bfloat16),
@@ -1827,12 +1827,12 @@ def fast_log2f(arg0, _semantic=None):
     """
     Fast approximate base-2 logarithm function.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The result of the fast approximate base-2 logarithm function.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_fast_log2_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_fast_log2_bf16", core.bfloat16),
@@ -1850,12 +1850,12 @@ def fast_logf(arg0, _semantic=None):
     """
     Fast approximate natural logarithm function.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The result of the fast approximate natural logarithm function.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_fast_log_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_fast_log_bf16", core.bfloat16),
@@ -1873,12 +1873,12 @@ def fast_log10f(arg0, _semantic=None):
     """
     Fast approximate base-10 logarithm function.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The result of the fast approximate base-10 logarithm function.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_fast_log10_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_fast_log10_bf16", core.bfloat16),
@@ -1896,14 +1896,14 @@ def fast_powf(arg0, arg1, _semantic=None):
     """
     Fast approximate power function.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
     :return: The result of fast approximate power function.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1):
+    if _is_simd_low_precision(_semantic, arg0, arg1):
         rows = 15 if _semantic.to_tensor(arg0).dtype == core.bfloat16 else 8
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.float16): ("__hmf_fast_pow_fp16", core.float16),
@@ -1922,14 +1922,14 @@ def fmod(arg0, arg1, _semantic=None):
     """
     Floating-point modulo, computes the remainder of x / y, with the same sign as x.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
     :return: The floating-point modulo result.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1):
+    if _is_simd_low_precision(_semantic, arg0, arg1):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.float16): ("__hmf_fmod_wide_fp16", core.float16),
             (core.bfloat16, core.bfloat16): ("__hmf_fmod_bf16", core.bfloat16),
@@ -1949,14 +1949,14 @@ def remainder(arg0, arg1, _semantic=None):
     """
     Computes the remainder of x divided by y, where r = x - ny, and n is the nearest integer to x / y.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
     :return: The remainder of x divided by y.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1):
+    if _is_simd_low_precision(_semantic, arg0, arg1):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.float16): ("__hmf_remainder_fp16", core.float16),
             (core.bfloat16, core.bfloat16): ("__hmf_remainder_bf16", core.bfloat16),
@@ -2624,14 +2624,14 @@ def atan2(arg0, arg1, _semantic=None):
     """
     Two-argument inverse tangent function, computes the arctangent of x / y.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
     :return: The arctangent of x / y, in the range [-π, π] radians.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1):
+    if _is_simd_low_precision(_semantic, arg0, arg1):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.float16): ("__hmf_atan2_wide_fp16", core.float16),
             (core.bfloat16, core.bfloat16): ("__hmf_atan2_bf16", core.bfloat16),
@@ -2726,12 +2726,12 @@ def trunc(arg0, _semantic=None):
     """
     Truncation operation, rounds toward zero to the nearest integer.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The truncation result.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_trunc_wide_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_trunc_bf16", core.bfloat16),
@@ -2760,12 +2760,12 @@ def round(arg0, _semantic=None):
     """
     Computes the nearest integer to x using round-to-nearest-even rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The nearest integer to x.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_round_wide_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_round_bf16", core.bfloat16),
@@ -2787,12 +2787,12 @@ def acos(arg0, _semantic=None):
     """
     Computes the inverse cosine (arccos) of the input parameter.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The inverse cosine of the input parameter, in the range [0, π] radians.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_acos_wide_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_acos_bf16", core.bfloat16),
@@ -2856,12 +2856,12 @@ def sinh(arg0, _semantic=None):
     """
     Computes the hyperbolic sine of input parameter x.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The hyperbolic sine of input x.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_sinh_wide_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_sinh_bf16", core.bfloat16),
@@ -2887,12 +2887,12 @@ def cosh(arg0, _semantic=None):
     """
     Computes the hyperbolic cosine of the input parameter.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The hyperbolic cosine of the input parameter.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_cosh_wide_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_cosh_bf16", core.bfloat16),
@@ -2918,12 +2918,12 @@ def acosh(arg0, _semantic=None):
     """
     Computes the inverse hyperbolic cosine of the input parameter.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The inverse hyperbolic cosine of the input parameter, in the range [0, +∞].
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_acosh_wide_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_acosh_bf16", core.bfloat16),
@@ -2948,12 +2948,12 @@ def asinh(arg0, _semantic=None):
     """
     Computes the inverse hyperbolic sine of the input parameter.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The inverse hyperbolic sine of the input parameter.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_asinh_wide_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_asinh_bf16", core.bfloat16),
@@ -2978,12 +2978,12 @@ def atanh(arg0, _semantic=None):
     """
     Inverse hyperbolic tangent function, computes the inverse hyperbolic tangent of the input parameter.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The inverse hyperbolic tangent of the input parameter, in the range (-∞, +∞).
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_atanh_wide_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_atanh_bf16", core.bfloat16),
@@ -3010,12 +3010,12 @@ def expm1(arg0, _semantic=None):
     """
     Computes e raised to the power of x, minus 1.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The result of e raised to the power of x, minus 1.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_expm1_wide_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_expm1_bf16", core.bfloat16),
@@ -3037,14 +3037,14 @@ def nextafter(arg0, arg1, _semantic=None):
     """
     Computes the next representable floating-point number from x toward y.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
     :return: The next representable floating-point number.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1):
+    if _is_simd_low_precision(_semantic, arg0, arg1):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.float16): ("__hmf_nextafter_wide_fp16", core.float16),
             (core.bfloat16, core.bfloat16): ("__hmf_nextafter_bf16", core.bfloat16),
@@ -3095,14 +3095,14 @@ def hypot(arg0, arg1, _semantic=None):
     """
     Computes the Euclidean distance between x and y.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
     :return: The Euclidean distance between x and y.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1):
+    if _is_simd_low_precision(_semantic, arg0, arg1):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.float16): ("__hmf_hypot_wide_fp16", core.float16),
             (core.bfloat16, core.bfloat16): ("__hmf_hypot_bf16", core.bfloat16),
@@ -3128,12 +3128,12 @@ def cbrt(arg0, _semantic=None):
     """
     Computes the cube root of the input parameter.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The cube root of the input parameter.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_cbrt_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_cbrt_bf16", core.bfloat16),
@@ -3151,12 +3151,12 @@ def rcbrt(arg0, _semantic=None):
     """
     Computes the reciprocal cube root of x.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The reciprocal cube root of x.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_rcbrt_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_rcbrt_bf16", core.bfloat16),
@@ -3174,14 +3174,14 @@ def rhypot(arg0, arg1, _semantic=None):
     """
     Computes the reciprocal of the Euclidean distance between x and y.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
     :return: The reciprocal of the Euclidean distance between x and y.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1):
+    if _is_simd_low_precision(_semantic, arg0, arg1):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.float16): ("__hmf_rhypot_fp16", core.float16),
             (core.bfloat16, core.bfloat16): ("__hmf_rhypot_bf16", core.bfloat16),
@@ -3199,16 +3199,16 @@ def norm3d(arg0, arg1, arg2, _semantic=None):
     """
     Computes the Euclidean norm of a 3D vector, i.e., sqrt(x² + y² + z²).
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
-    :param arg2: ``z``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg2: ``z``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg2: scalar or tl.tensor
     :return: The Euclidean norm of the 3D vector.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1, arg2):
+    if _is_simd_low_precision(_semantic, arg0, arg1, arg2):
         return _libdevice_elementwise("", "", [arg0, arg1, arg2], {
             (core.float16, core.float16, core.float16): ("__hmf_norm3d_fp16", core.float16),
             (core.bfloat16, core.bfloat16, core.bfloat16): ("__hmf_norm3d_bf16", core.bfloat16),
@@ -3226,16 +3226,16 @@ def rnorm3d(arg0, arg1, arg2, _semantic=None):
     """
     Computes the reciprocal of the Euclidean norm of a 3D vector.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
-    :param arg2: ``z``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg2: ``z``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg2: scalar or tl.tensor
     :return: The reciprocal of the Euclidean norm of the 3D vector.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1, arg2):
+    if _is_simd_low_precision(_semantic, arg0, arg1, arg2):
         return _libdevice_elementwise("", "", [arg0, arg1, arg2], {
             (core.float16, core.float16, core.float16): ("__hmf_rnorm3d_fp16", core.float16),
             (core.bfloat16, core.bfloat16, core.bfloat16): ("__hmf_rnorm3d_bf16", core.bfloat16),
@@ -3253,18 +3253,18 @@ def norm4d(arg0, arg1, arg2, arg3, _semantic=None):
     """
     Computes the Euclidean norm of a 4D vector, i.e., sqrt(x² + y² + z² + w²).
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
-    :param arg2: ``z``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg2: ``z``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg2: scalar or tl.tensor
-    :param arg3: ``w``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg3: ``w``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg3: scalar or tl.tensor
     :return: The Euclidean norm of the 4D vector.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1, arg2, arg3):
+    if _is_simd_low_precision(_semantic, arg0, arg1, arg2, arg3):
         return _libdevice_elementwise("", "", [arg0, arg1, arg2, arg3], {
             (core.float16, core.float16, core.float16, core.float16): ("__hmf_norm4d_fp16", core.float16),
             (core.bfloat16, core.bfloat16, core.bfloat16, core.bfloat16): ("__hmf_norm4d_bf16", core.bfloat16),
@@ -3284,18 +3284,18 @@ def rnorm4d(arg0, arg1, arg2, arg3, _semantic=None):
     """
     Computes the reciprocal of the Euclidean norm of a 4D vector.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
-    :param arg2: ``z``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg2: ``z``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg2: scalar or tl.tensor
-    :param arg3: ``w``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg3: ``w``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg3: scalar or tl.tensor
     :return: The reciprocal of the Euclidean norm of the 4D vector.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1, arg2, arg3):
+    if _is_simd_low_precision(_semantic, arg0, arg1, arg2, arg3):
         return _libdevice_elementwise("", "", [arg0, arg1, arg2, arg3], {
             (core.float16, core.float16, core.float16, core.float16): ("__hmf_rnorm4d_fp16", core.float16),
             (core.bfloat16, core.bfloat16, core.bfloat16, core.bfloat16): ("__hmf_rnorm4d_bf16", core.bfloat16),
@@ -3315,12 +3315,12 @@ def j0(arg0, _semantic=None):
     """
     Computes the Bessel function of the first kind of order 0 of the input parameter.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The Bessel function of the first kind of order 0 of the input parameter.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_j0_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_j0_bf16", core.bfloat16),
@@ -3338,12 +3338,12 @@ def j1(arg0, _semantic=None):
     """
     Computes the Bessel function of the first kind of order 1 of the input parameter.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The Bessel function of the first kind of order 1 of the input parameter.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_j1_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_j1_bf16", core.bfloat16),
@@ -3363,12 +3363,12 @@ def jn(arg0, arg1, _semantic=None):
 
     :param arg0: ``n``. Supported dtype(s): ``int32``.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
     :return: The Bessel function of the first kind of order n of the input parameter.
     :rtype: Same dtype as the floating-point input.
     """
-    if (_is_a3_simd_low_precision(_semantic, arg1)
+    if (_is_simd_low_precision(_semantic, arg1)
             and _semantic.to_tensor(arg0).dtype == core.int32):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.int32, core.float16): ("__hmf_jn_fp16", core.float16),
@@ -3387,12 +3387,12 @@ def y0(arg0, _semantic=None):
     """
     Computes the Bessel function of the second kind of order 0 of the input parameter.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The Bessel function of the second kind of order 0 of the input parameter.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_y0_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_y0_bf16", core.bfloat16),
@@ -3410,12 +3410,12 @@ def y1(arg0, _semantic=None):
     """
     Computes the Bessel function of the second kind of order 1 of the input parameter.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The Bessel function of the second kind of order 1 of the input parameter.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_y1_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_y1_bf16", core.bfloat16),
@@ -3435,12 +3435,12 @@ def yn(arg0, arg1, _semantic=None):
 
     :param arg0: ``n``. Supported dtype(s): ``int32``.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
     :return: The Bessel function of the second kind of order n of the input parameter.
     :rtype: Same dtype as the floating-point input.
     """
-    if (_is_a3_simd_low_precision(_semantic, arg1)
+    if (_is_simd_low_precision(_semantic, arg1)
             and _semantic.to_tensor(arg0).dtype == core.int32):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.int32, core.float16): ("__hmf_yn_fp16", core.float16),
@@ -3463,12 +3463,12 @@ def cyl_bessel_i0(arg0, _semantic=None):
     """
     Computes the modified Bessel function of the first kind, order 0, of the input parameter.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The modified Bessel function of the first kind, order 0, of the input parameter.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_cyl_bessel_i0_wide_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_cyl_bessel_i0_bf16", core.bfloat16),
@@ -3577,12 +3577,12 @@ def cyl_bessel_i1(arg0, _semantic=None):
     """
     Computes the modified Bessel function of the first kind, order 1, of the input parameter.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The modified Bessel function of the first kind, order 1, of the input parameter.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_cyl_bessel_i1_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_cyl_bessel_i1_bf16", core.bfloat16),
@@ -3600,12 +3600,12 @@ def signbit(arg0, _semantic=None):
     """
     Extracts the sign bit of x.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The sign bit of x.
     :rtype: ``int32``
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_signbit_wide_fp16", core.int32),
             (core.bfloat16, ): ("__hmf_signbit_bf16", core.int32),
@@ -3642,12 +3642,12 @@ def erf(arg0, _semantic=None):
     """
     Computes the error function of the input parameter.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The error function of the input parameter.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_erf_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_erf_bf16", core.bfloat16),
@@ -3668,12 +3668,12 @@ def erfc(arg0, _semantic=None):
     """
     Computes the complementary error function of the input parameter, i.e., 1 - erf(x).
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The complementary error function of the input parameter.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_erfc_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_erfc_bf16", core.bfloat16),
@@ -3691,12 +3691,12 @@ def erfcx(arg0, _semantic=None):
     """
     Computes the scaled complementary error function of the input parameter, i.e., exp(x²) × erfc(x).
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The scaled complementary error function of the input parameter.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_erfcx_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_erfcx_bf16", core.bfloat16),
@@ -3714,12 +3714,12 @@ def erfcinv(arg0, _semantic=None):
     """
     Inverse complementary error function, finds the value y such that x = erfc(y).
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The inverse complementary error function of the input parameter.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_erfcinv_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_erfcinv_bf16", core.bfloat16),
@@ -3743,12 +3743,12 @@ def erfinv(arg0, _semantic=None):
     """
     Inverse error function, finds the value y such that x = erf(y).
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The inverse error function of the input parameter.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_erfinv_wide_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_erfinv_bf16", core.bfloat16),
@@ -3864,12 +3864,12 @@ def normcdf(arg0, _semantic=None):
     """
     Computes the cumulative distribution function of the standard normal distribution.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The cumulative distribution function of the standard normal distribution.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_normcdf_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_normcdf_bf16", core.bfloat16),
@@ -3887,12 +3887,12 @@ def normcdfinv(arg0, _semantic=None):
     """
     Computes the inverse of the cumulative distribution function of the standard normal distribution.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The inverse of the cumulative distribution function of the standard normal distribution.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_normcdfinv_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_normcdfinv_bf16", core.bfloat16),
@@ -3917,12 +3917,12 @@ def gamma(arg0, _semantic=None):
     """
     Computes the gamma function of the input parameter.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The gamma function of the input parameter.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_tgamma_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_tgamma_bf16", core.bfloat16),
@@ -3985,12 +3985,12 @@ def tgamma(arg0, _semantic=None):
     """
     Computes the gamma function of the input parameter.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The gamma function of the input parameter.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_tgamma_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_tgamma_bf16", core.bfloat16),
@@ -4016,12 +4016,12 @@ def lgamma(arg0, _semantic=None):
     """
     Computes the natural logarithm of the absolute value of the gamma function for input x.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The natural logarithm of the absolute value of the gamma function for input x.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_lgamma_wide_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_lgamma_bf16", core.bfloat16),
@@ -4050,12 +4050,12 @@ def nearbyint(arg0, _semantic=None):
     """
     Converts x to the nearest integer.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The nearest integer.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_nearbyint_wide_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_nearbyint_bf16", core.bfloat16),
@@ -4119,12 +4119,12 @@ def sinpi(arg0, _semantic=None):
     """
     Computes the value of sin(π × x).
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The value of sin(π × x).
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_sinpi_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_sinpi_bf16", core.bfloat16),
@@ -4142,12 +4142,12 @@ def cospi(arg0, _semantic=None):
     """
     Computes the value of cos(π × x).
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The value of cos(π × x).
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_cospi_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_cospi_bf16", core.bfloat16),
@@ -4165,12 +4165,12 @@ def asin(arg0, _semantic=None):
     """
     Computes the inverse sine (arcsin) of the input parameter.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The inverse sine of the input parameter, in the range [-π/2, π/2] radians.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_asin_wide_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_asin_bf16", core.bfloat16),
@@ -4202,12 +4202,12 @@ def log10(arg0, _semantic=None):
     """
     Computes the base-10 logarithm of input x.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The base-10 logarithm of input x.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_log10_wide_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_log10_bf16", core.bfloat16),
@@ -4239,14 +4239,14 @@ def copysign(arg0, arg1, _semantic=None):
     """
     Generates a floating-point number with magnitude equal to the magnitude of x and sign equal to the sign of y.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
     :return: A floating-point number with magnitude equal to the magnitude of x and sign equal to the sign of y.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1):
+    if _is_simd_low_precision(_semantic, arg0, arg1):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.float16): ("__hmf_copysign_wide_fp16", core.float16),
             (core.bfloat16, core.bfloat16): ("__hmf_copysign_bf16", core.bfloat16),
@@ -4290,12 +4290,12 @@ def rint(arg0, _semantic=None):
     """
     Computes the nearest integer to x using round-to-nearest-even rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The nearest integer to x.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_rint_wide_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_rint_bf16", core.bfloat16),
@@ -4341,12 +4341,12 @@ def llrint(arg0, _semantic=None):
     """
     Rounds a floating-point number to the nearest 64-bit integer value.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The rounded 64-bit integer.
     :rtype: ``int64``
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_llrint_fp16", core.int64),
             (core.bfloat16, ): ("__hmf_llrint_bf16", core.int64),
@@ -4364,12 +4364,12 @@ def llround(arg0, _semantic=None):
     """
     Rounds a floating-point number to the nearest 64-bit integer value.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The rounded 64-bit integer.
     :rtype: ``int64``
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_llround_fp16", core.int64),
             (core.bfloat16, ): ("__hmf_llround_bf16", core.int64),
@@ -4387,12 +4387,12 @@ def abs(arg0, _semantic=None):
     """
     Computes the absolute value of the input parameter.
 
-    :param arg0: ``x``. Supported dtype(s): ``int32``, ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``int32``, ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The absolute value of the input parameter.
     :rtype: Same dtype as the input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_abs_wide_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_abs_bf16", core.bfloat16),
@@ -4425,12 +4425,12 @@ def ceil(arg0, _semantic=None):
     """
     Ceiling operation, returns the smallest integer greater than or equal to x.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The ceiling result.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_ceil_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_ceil_bf16", core.bfloat16),
@@ -4450,12 +4450,12 @@ def cos(arg0, _semantic=None):
     """
     Computes the cosine of the input parameter (in radians).
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The cosine of the input parameter.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_cos_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_cos_bf16", core.bfloat16),
@@ -4475,14 +4475,14 @@ def div_rn(arg0, arg1, _semantic=None):
     """
     Floating-point division with round-to-nearest-even rounding mode.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
     :return: The division result.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1):
+    if _is_simd_low_precision(_semantic, arg0, arg1):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.float16): ("__hmf_div_rn_wide_fp16", core.float16),
             (core.bfloat16, core.bfloat16): ("__hmf_div_rn_bf16", core.bfloat16),
@@ -4515,12 +4515,12 @@ def exp(arg0, _semantic=None):
     """
     Exponential function, computes e raised to the power of x.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The result of e raised to the power of x.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_exp_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_exp_bf16", core.bfloat16),
@@ -4540,12 +4540,12 @@ def exp2(arg0, _semantic=None):
     """
     Base-2 exponential function, computes 2 raised to the power of x.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The result of 2 raised to the power of x.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_exp2_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_exp2_bf16", core.bfloat16),
@@ -4583,12 +4583,12 @@ def floor(arg0, _semantic=None):
     """
     Floor operation, returns the largest integer less than or equal to x.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The floor result.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_floor_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_floor_bf16", core.bfloat16),
@@ -4608,16 +4608,16 @@ def fma(arg0, arg1, arg2, _semantic=None):
     """
     Fused multiply-add, computes x × y + z.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
-    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg1: ``y``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg1: scalar or tl.tensor
-    :param arg2: ``z``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg2: ``z``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg2: scalar or tl.tensor
     :return: The result of fused multiply-add.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1, arg2):
+    if _is_simd_low_precision(_semantic, arg0, arg1, arg2):
         return _libdevice_elementwise("", "", [arg0, arg1, arg2], {
             (core.float16, core.float16, core.float16): ("__hmf_fma_fp16", core.float16),
             (core.bfloat16, core.bfloat16, core.bfloat16): ("__hmf_fma_bf16", core.bfloat16),
@@ -4644,14 +4644,14 @@ def max(arg0, arg1, _semantic=None):
     """
     Computes the element-wise maximum of x and y.
 
-    :param arg0: ``x``. Supported dtype(s): ``int32``, ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``int32``, ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :param arg1: ``y``. Must have the same dtype as x.
     :type arg1: scalar or tl.tensor
     :return: The element-wise maximum of x and y.
     :rtype: Same dtype as the input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1):
+    if _is_simd_low_precision(_semantic, arg0, arg1):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.float16): ("__hmf_fmax_fp16", core.float16),
             (core.bfloat16, core.bfloat16): ("__hmf_fmax_bf16", core.bfloat16),
@@ -4671,14 +4671,14 @@ def min(arg0, arg1, _semantic=None):
     """
     Computes the element-wise minimum of x and y.
 
-    :param arg0: ``x``. Supported dtype(s): ``int32``, ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``int32``, ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :param arg1: ``y``. Must have the same dtype as x.
     :type arg1: scalar or tl.tensor
     :return: The element-wise minimum of x and y.
     :rtype: Same dtype as the input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0, arg1):
+    if _is_simd_low_precision(_semantic, arg0, arg1):
         return _libdevice_elementwise("", "", [arg0, arg1], {
             (core.float16, core.float16): ("__hmf_fmin_fp16", core.float16),
             (core.bfloat16, core.bfloat16): ("__hmf_fmin_bf16", core.bfloat16),
@@ -4716,12 +4716,12 @@ def log(arg0, _semantic=None):
     """
     Computes the natural (base-e) logarithm of input x.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The natural logarithm of input x.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_log_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_log_bf16", core.bfloat16),
@@ -4741,12 +4741,12 @@ def log2(arg0, _semantic=None):
     """
     Computes the base-2 logarithm of input x.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The base-2 logarithm of input x.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_log2_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_log2_bf16", core.bfloat16),
@@ -4766,12 +4766,12 @@ def nan(arg0, _semantic=None):
     """
     Generates a NaN value from x.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The generated NaN value.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_nan_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_nan_bf16", core.bfloat16),
@@ -4789,12 +4789,12 @@ def rsqrt(arg0, _semantic=None):
     """
     Computes the reciprocal square root of x.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The reciprocal square root of x.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_rsqrt_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_rsqrt_bf16", core.bfloat16),
@@ -4814,12 +4814,12 @@ def sin(arg0, _semantic=None):
     """
     Computes the sine of the input parameter x (in radians).
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The sine of input x.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_sin_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_sin_bf16", core.bfloat16),
@@ -4837,12 +4837,12 @@ def sqrt(arg0, _semantic=None):
     """
     Computes the square root of x.
 
-    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3 SIMD.
+    :param arg0: ``x``. Supported dtype(s): ``float32``, plus ``float16`` and ``bfloat16`` on A2/A3/A5 SIMD.
     :type arg0: scalar or tl.tensor
     :return: The square root of x.
     :rtype: Same dtype as the floating-point input.
     """
-    if _is_a3_simd_low_precision(_semantic, arg0):
+    if _is_simd_low_precision(_semantic, arg0):
         return _libdevice_elementwise("", "", [arg0], {
             (core.float16, ): ("__hmf_sqrt_wide_fp16", core.float16),
             (core.bfloat16, ): ("__hmf_sqrt_bf16", core.bfloat16),
